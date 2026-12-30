@@ -7,9 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-
 	"github.com/uptrix/uptrix/internal/platform/httpserver"
 )
 
@@ -26,7 +23,7 @@ func NewHandler(service *Service, log *slog.Logger) *Handler {
 
 // Create handles POST /api/v1/workspaces/{workspaceID}/monitors.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
@@ -66,7 +63,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 // List handles GET /api/v1/workspaces/{workspaceID}/monitors.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
@@ -90,11 +87,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 // Get handles GET /api/v1/workspaces/{workspaceID}/monitors/{monitorID}.
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
-	monitorID, ok := parseUUIDParam(w, r, "monitorID")
+	monitorID, ok := httpserver.ParseUUIDParam(w, r, "monitorID")
 	if !ok {
 		return
 	}
@@ -125,11 +122,11 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 
 // Update handles PATCH /api/v1/workspaces/{workspaceID}/monitors/{monitorID}.
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
-	monitorID, ok := parseUUIDParam(w, r, "monitorID")
+	monitorID, ok := httpserver.ParseUUIDParam(w, r, "monitorID")
 	if !ok {
 		return
 	}
@@ -175,11 +172,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 // Delete handles DELETE /api/v1/workspaces/{workspaceID}/monitors/{monitorID}.
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
-	monitorID, ok := parseUUIDParam(w, r, "monitorID")
+	monitorID, ok := httpserver.ParseUUIDParam(w, r, "monitorID")
 	if !ok {
 		return
 	}
@@ -208,11 +205,11 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 // ListChecks handles GET /api/v1/workspaces/{workspaceID}/monitors/{monitorID}/checks.
 func (h *Handler) ListChecks(w http.ResponseWriter, r *http.Request) {
-	workspaceID, ok := parseUUIDParam(w, r, "workspaceID")
+	workspaceID, ok := httpserver.ParseUUIDParam(w, r, "workspaceID")
 	if !ok {
 		return
 	}
-	monitorID, ok := parseUUIDParam(w, r, "monitorID")
+	monitorID, ok := httpserver.ParseUUIDParam(w, r, "monitorID")
 	if !ok {
 		return
 	}
@@ -233,16 +230,4 @@ func (h *Handler) ListChecks(w http.ResponseWriter, r *http.Request) {
 		Message: "Health checks retrieved successfully",
 		Data:    checks,
 	})
-}
-
-func parseUUIDParam(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
-	id, err := uuid.Parse(chi.URLParam(r, name))
-	if err != nil {
-		httpserver.WriteJSON(w, http.StatusBadRequest, httpserver.Response{
-			Success: false,
-			Message: "invalid " + name,
-		})
-		return uuid.Nil, false
-	}
-	return id, true
 }

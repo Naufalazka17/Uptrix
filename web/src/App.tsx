@@ -129,7 +129,7 @@ export default function App() {
     e.preventDefault();
     if (!activeWs) return;
     try {
-      const config =
+      const config: Record<string, string> =
         chType === 'email'
           ? { to: chTarget }
           : { bot_token: chToken, chat_id: chTarget };
