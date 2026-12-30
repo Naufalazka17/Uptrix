@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: uptrix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-uptrix}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-change_me}
+      POSTGRES_DB: ${DATABASE_NAME:-uptrix}
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-uptrix} -d ${DATABASE_NAME:-uptrix}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - uptrix-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: uptrix-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - uptrix-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uptrix-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_PORT: ${APP_PORT:-8080}
+      DATABASE_HOST: postgres
+      REDIS_HOST: redis
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - uptrix-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  uptrix-network:
+    driver: bridge
