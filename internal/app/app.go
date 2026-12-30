@@ -7,8 +7,12 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/uptrix/uptrix/internal/analytics"
 	"github.com/uptrix/uptrix/internal/auth"
 	"github.com/uptrix/uptrix/internal/config"
+	"github.com/uptrix/uptrix/internal/incident"
+	"github.com/uptrix/uptrix/internal/monitor"
+	"github.com/uptrix/uptrix/internal/notification"
 	"github.com/uptrix/uptrix/internal/platform/database"
 	"github.com/uptrix/uptrix/internal/platform/httpserver"
 	"github.com/uptrix/uptrix/internal/platform/logger"
@@ -55,6 +59,22 @@ func Run(ctx context.Context) error {
 	workspaceService := workspace.NewService(workspaceRepo)
 	workspaceHandler := workspace.NewHandler(workspaceService, log)
 
+	monitorRepo := monitor.NewPostgresRepository(dbClient.Pool())
+	monitorService := monitor.NewService(monitorRepo)
+	monitorHandler := monitor.NewHandler(monitorService, log)
+
+	incidentRepo := incident.NewPostgresRepository(dbClient.Pool())
+	incidentService := incident.NewService(incidentRepo)
+	incidentHandler := incident.NewHandler(incidentService, log)
+
+	analyticsRepo := analytics.NewPostgresRepository(dbClient.Pool())
+	analyticsService := analytics.NewService(analyticsRepo)
+	analyticsHandler := analytics.NewHandler(analyticsService, log)
+
+	notifRepo := notification.NewPostgresRepository(dbClient.Pool())
+	notifService := notification.NewService(notifRepo, notification.NewDefaultSender(), log)
+	notifHandler := notification.NewHandler(notifService, log)
+
 	router := httpserver.NewRouter(cfg.App, log, httpserver.Dependencies{
 		Postgres:      dbClient,
 		Redis:         redisClient,
@@ -62,6 +82,10 @@ func Run(ctx context.Context) error {
 		RoleChecker:   workspaceService,
 		Auth:          authHandler,
 		Workspace:     workspaceHandler,
+		Monitor:       monitorHandler,
+		Incident:      incidentHandler,
+		Analytics:     analyticsHandler,
+		Notification:  notifHandler,
 	})
 	srv := httpserver.NewServer(cfg, router)
 

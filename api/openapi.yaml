@@ -185,6 +185,106 @@ paths:
           description: Member added
         "403":
           description: Forbidden
+  /api/v1/workspaces/{workspaceID}/monitors:
+    post:
+      summary: Create a monitor
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Monitor created
+    get:
+      summary: List monitors in workspace
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Monitors retrieved
+  /api/v1/workspaces/{workspaceID}/monitors/{monitorID}:
+    get:
+      summary: Get monitor details
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Monitor retrieved
+    patch:
+      summary: Update monitor settings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Monitor updated
+    delete:
+      summary: Delete monitor
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Monitor deleted
+  /api/v1/workspaces/{workspaceID}/monitors/{monitorID}/checks:
+    get:
+      summary: List recent health check results
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Health checks retrieved
+  /api/v1/workspaces/{workspaceID}/monitors/{monitorID}/analytics:
+    get:
+      summary: Get uptime and response-time analytics (24h, 7d, 30d)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Analytics retrieved
+  /api/v1/workspaces/{workspaceID}/incidents:
+    get:
+      summary: List workspace incidents
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Incidents retrieved
+  /api/v1/workspaces/{workspaceID}/incidents/{incidentID}/acknowledge:
+    post:
+      summary: Acknowledge an open incident
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Incident acknowledged
+  /api/v1/workspaces/{workspaceID}/incidents/{incidentID}/resolve:
+    post:
+      summary: Resolve an incident
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Incident resolved
+  /api/v1/workspaces/{workspaceID}/notifications/channels:
+    post:
+      summary: Create an Email or Telegram notification channel
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Channel created
+    get:
+      summary: List workspace notification channels
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Channels retrieved
+  /api/v1/workspaces/{workspaceID}/notifications/channels/{channelID}:
+    delete:
+      summary: Delete a notification channel
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Channel deleted
 components:
   securitySchemes:
     bearerAuth:

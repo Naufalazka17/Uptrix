@@ -166,8 +166,18 @@ Example response (`GET /api/v1`):
 
 ## Planned Development Phases
 
-- **Phase 0 (Current):** Project initialization, configuration, logging, PostgreSQL & Redis clients, HTTP health/readiness endpoints, Docker environment, and baseline tests.
-- **Phase 1:** Core schema migrations, `sqlc` setup, user authentication, and workspace management.
-- **Phase 2:** Monitor CRUD, Asynq scheduler & concurrent health-check workers.
-- **Phase 3:** Incident management, uptime/latency analytics, and Email/Telegram notifications.
-- **Phase 4:** React + TypeScript + Vite + Tailwind CSS dashboard.
+- **Phase 0 (Done):** Project initialization, configuration, logging, PostgreSQL & Redis clients, HTTP health/readiness endpoints, Docker environment, and baseline tests.
+- **Phase 1 (Done):** Core schema migrations, `sqlc` setup, user authentication, and workspace management with RBAC.
+- **Phase 2 (Done):** Monitor CRUD, Asynq scheduler & concurrent health-check workers.
+- **Phase 3 (Done):** Incident management, uptime/latency analytics, and Email/Telegram notifications.
+- **Phase 4 (Done):** React + TypeScript + Vite + Tailwind CSS dashboard in `web/`.
+
+## Running the Frontend (`web/`)
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+The Vite dev server runs on `http://localhost:5173` and proxies `/api` requests to `http://localhost:8080`.

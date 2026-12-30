@@ -63,6 +63,46 @@ services:
     networks:
       - uptrix-network
 
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uptrix-scheduler
+    restart: unless-stopped
+    entrypoint: ["/app/uptrix-scheduler"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_HOST: postgres
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - uptrix-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uptrix-worker
+    restart: unless-stopped
+    entrypoint: ["/app/uptrix-worker"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_HOST: postgres
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - uptrix-network
+
 volumes:
   postgres_data:
   redis_data:

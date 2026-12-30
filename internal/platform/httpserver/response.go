@@ -7,9 +7,9 @@ import (
 
 // Response is the standard JSON envelope returned by all Uptrix API endpoints.
 type Response struct {
-	Success bool `json:"success"`
+	Success bool   `json:"success"`
 	Message string `json:"message"`
-	Data    any  `json:"data,omitempty"`
+	Data    any    `json:"data,omitempty"`
 }
 
 // WriteJSON writes a JSON response with the given HTTP status code and payload.
