@@ -9,11 +9,12 @@ import (
 	"net/http"
 	"net/mail"
 	"net/smtp"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/uptrix/uptrix/internal/config"
 )
 
 // Sender delivers alert payloads to a specific channel type.
@@ -32,15 +33,15 @@ type DefaultSender struct {
 	smtpFrom   string
 }
 
-// NewDefaultSender initializes an alert sender from environment configuration.
-func NewDefaultSender() *DefaultSender {
+// NewDefaultSender initializes an alert sender from centralized SMTP configuration.
+func NewDefaultSender(cfg config.SMTPConfig) *DefaultSender {
 	return &DefaultSender{
 		httpClient: &http.Client{Timeout: 5 * time.Second},
-		smtpHost:   os.Getenv("SMTP_HOST"),
-		smtpPort:   getOrDefault(os.Getenv("SMTP_PORT"), "587"),
-		smtpUser:   os.Getenv("SMTP_USER"),
-		smtpPass:   os.Getenv("SMTP_PASSWORD"),
-		smtpFrom:   getOrDefault(os.Getenv("SMTP_FROM"), "alerts@uptrix.local"),
+		smtpHost:   cfg.Host,
+		smtpPort:   getOrDefault(cfg.Port, "587"),
+		smtpUser:   cfg.User,
+		smtpPass:   cfg.Password,
+		smtpFrom:   getOrDefault(cfg.From, "alerts@uptrix.local"),
 	}
 }
 

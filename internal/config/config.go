@@ -19,6 +19,27 @@ type Config struct {
 	Database DatabaseConfig
 	Redis    RedisConfig
 	Auth     AuthConfig
+	SMTP     SMTPConfig
+}
+
+// SMTPConfig holds optional outbound email alert settings.
+type SMTPConfig struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	From     string
+}
+
+// LogValue redacts SMTP password when logged via slog.
+func (s SMTPConfig) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.String("host", s.Host),
+		slog.String("port", s.Port),
+		slog.String("user", s.User),
+		slog.String("password", "[REDACTED]"),
+		slog.String("from", s.From),
+	)
 }
 
 // AuthConfig holds JWT signing and token lifetime configuration.
@@ -37,11 +58,13 @@ func (a AuthConfig) LogValue() slog.Value {
 
 // AppConfig holds general application metadata and runtime settings.
 type AppConfig struct {
-	Env      string
-	Name     string
-	Port     string
-	Version  string
-	LogLevel string
+	Env                string
+	Name               string
+	Port               string
+	Version            string
+	LogLevel           string
+	CORSAllowedOrigin  string
+	AllowLocalMonitors bool
 }
 
 // HTTPConfig holds HTTP server timeout settings.
@@ -123,11 +146,13 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		App: AppConfig{
-			Env:      getEnvOrDefault("APP_ENV", "development"),
-			Name:     getEnvOrDefault("APP_NAME", "uptrix"),
-			Port:     getEnvOrDefault("APP_PORT", "8080"),
-			Version:  getEnvOrDefault("APP_VERSION", "v1"),
-			LogLevel: getEnvOrDefault("LOG_LEVEL", "info"),
+			Env:                getEnvOrDefault("APP_ENV", "development"),
+			Name:               getEnvOrDefault("APP_NAME", "uptrix"),
+			Port:               getEnvOrDefault("APP_PORT", "8080"),
+			Version:            getEnvOrDefault("APP_VERSION", "v1"),
+			LogLevel:           getEnvOrDefault("LOG_LEVEL", "info"),
+			CORSAllowedOrigin:  getEnvOrDefault("CORS_ALLOWED_ORIGIN", "http://localhost:5173"),
+			AllowLocalMonitors: strings.EqualFold(strings.TrimSpace(os.Getenv("ALLOW_LOCAL_MONITORS")), "true"),
 		},
 		HTTP: HTTPConfig{
 			ReadTimeout:     parseDurationEnv("HTTP_READ_TIMEOUT", 10*time.Second, &errs),
@@ -156,6 +181,13 @@ func Load() (Config, error) {
 		Auth: AuthConfig{
 			JWTSecret: getEnvOrDefault("JWT_SECRET", "dev-insecure-secret-change-me-in-production"),
 			JWTTTL:    parseDurationEnv("JWT_TTL", 24*time.Hour, &errs),
+		},
+		SMTP: SMTPConfig{
+			Host:     strings.TrimSpace(os.Getenv("SMTP_HOST")),
+			Port:     getEnvOrDefault("SMTP_PORT", "587"),
+			User:     strings.TrimSpace(os.Getenv("SMTP_USER")),
+			Password: os.Getenv("SMTP_PASSWORD"),
+			From:     getEnvOrDefault("SMTP_FROM", "alerts@uptrix.local"),
 		},
 	}
 

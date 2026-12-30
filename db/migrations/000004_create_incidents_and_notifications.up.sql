@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS incidents (
 
 CREATE INDEX IF NOT EXISTS idx_incidents_workspace_status ON incidents(workspace_id, status, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_incidents_monitor_status ON incidents(monitor_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_incidents_one_open_per_monitor
+    ON incidents(monitor_id)
+    WHERE status IN ('open', 'acknowledged');
 
 CREATE TABLE IF NOT EXISTS notification_channels (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

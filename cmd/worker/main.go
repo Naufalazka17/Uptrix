@@ -54,9 +54,9 @@ func main() {
 	incidentService := incident.NewService(incidentRepo)
 
 	notifRepo := notification.NewPostgresRepository(dbClient.Pool())
-	notifService := notification.NewService(notifRepo, notification.NewDefaultSender(), log)
+	notifService := notification.NewService(notifRepo, notification.NewDefaultSender(cfg.SMTP), log)
 
-	worker := healthcheck.NewWorker(healthcheck.NewChecker(), monitorRepo, incidentService, notifService, log)
+	worker := healthcheck.NewWorker(healthcheck.NewCheckerWithOptions(cfg.App.AllowLocalMonitors), monitorRepo, incidentService, notifService, log)
 
 	mux := asynq.NewServeMux()
 	mux.HandleFunc(healthcheck.TypeMonitorCheck, worker.HandleMonitorCheck)

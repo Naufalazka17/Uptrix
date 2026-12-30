@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -63,6 +64,10 @@ func (r *PostgresRepository) Create(ctx context.Context, monitorID, workspaceID 
 		&inc.StartedAt, &inc.AcknowledgedAt, &inc.ResolvedAt, &inc.CreatedAt, &inc.UpdatedAt,
 	)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return r.FindOpenByMonitor(ctx, monitorID)
+		}
 		return Incident{}, fmt.Errorf("create incident: %w", err)
 	}
 	return inc, nil

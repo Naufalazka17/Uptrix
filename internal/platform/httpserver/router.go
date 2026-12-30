@@ -83,8 +83,9 @@ func NewRouter(cfg config.AppConfig, log *slog.Logger, deps Dependencies) http.H
 
 	r.Use(chimiddleware.RequestID)
 	r.Use(chimiddleware.RealIP)
-	r.Use(middleware.CORS)
+	r.Use(middleware.CORS(cfg.CORSAllowedOrigin))
 	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.MaxBodyBytes(1 << 20)) // 1 MiB request body cap
 	r.Use(middleware.Recoverer(log))
 	r.Use(middleware.RequestLogger(log))
 

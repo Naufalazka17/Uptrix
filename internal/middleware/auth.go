@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -46,19 +45,19 @@ func Authenticate(verifier TokenVerifier) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
 			if authHeader == "" || !strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
-				writeAuthError(w, http.StatusUnauthorized, "missing or invalid authorization header")
+				writeJSONError(w, http.StatusUnauthorized, "missing or invalid authorization header")
 				return
 			}
 
 			token := strings.TrimSpace(authHeader[len("Bearer "):])
 			if token == "" {
-				writeAuthError(w, http.StatusUnauthorized, "missing bearer token")
+				writeJSONError(w, http.StatusUnauthorized, "missing bearer token")
 				return
 			}
 
 			userID, err := verifier.VerifyToken(token)
 			if err != nil {
-				writeAuthError(w, http.StatusUnauthorized, "invalid or expired token")
+				writeJSONError(w, http.StatusUnauthorized, "invalid or expired token")
 				return
 			}
 
@@ -74,24 +73,24 @@ func RequireWorkspaceRole(checker WorkspaceRoleChecker, allowedRoles ...string) 
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			userID, ok := UserIDFromContext(r.Context())
 			if !ok {
-				writeAuthError(w, http.StatusUnauthorized, "unauthorized")
+				writeJSONError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 
 			workspaceID, err := uuid.Parse(chi.URLParam(r, "workspaceID"))
 			if err != nil {
-				writeAuthError(w, http.StatusBadRequest, "invalid workspace ID")
+				writeJSONError(w, http.StatusBadRequest, "invalid workspace ID")
 				return
 			}
 
 			role, err := checker.GetMemberRole(r.Context(), workspaceID, userID)
 			if err != nil {
-				writeAuthError(w, http.StatusForbidden, "workspace access denied")
+				writeJSONError(w, http.StatusForbidden, "workspace access denied")
 				return
 			}
 
 			if len(allowedRoles) > 0 && !slices.Contains(allowedRoles, role) {
-				writeAuthError(w, http.StatusForbidden, "insufficient workspace permissions")
+				writeJSONError(w, http.StatusForbidden, "insufficient workspace permissions")
 				return
 			}
 
@@ -99,13 +98,4 @@ func RequireWorkspaceRole(checker WorkspaceRoleChecker, allowedRoles ...string) 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
-}
-
-func writeAuthError(w http.ResponseWriter, status int, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"success": false,
-		"message": msg,
-	})
 }

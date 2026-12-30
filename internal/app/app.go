@@ -72,7 +72,7 @@ func Run(ctx context.Context) error {
 	analyticsHandler := analytics.NewHandler(analyticsService, log)
 
 	notifRepo := notification.NewPostgresRepository(dbClient.Pool())
-	notifService := notification.NewService(notifRepo, notification.NewDefaultSender(), log)
+	notifService := notification.NewService(notifRepo, notification.NewDefaultSender(cfg.SMTP), log)
 	notifHandler := notification.NewHandler(notifService, log)
 
 	router := httpserver.NewRouter(cfg.App, log, httpserver.Dependencies{

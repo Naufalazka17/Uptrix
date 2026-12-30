@@ -23,7 +23,7 @@ func TestChecker_UpAndDown(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	checker := healthcheck.NewChecker()
+	checker := healthcheck.NewCheckerWithOptions(true)
 
 	upRes := checker.Check(context.Background(), srv.URL+"/ok", http.MethodGet, 2*time.Second, http.StatusOK)
 	assert.Equal(t, monitor.StatusUp, upRes.Status)
@@ -34,4 +34,22 @@ func TestChecker_UpAndDown(t *testing.T) {
 	assert.Equal(t, monitor.StatusDown, downRes.Status)
 	assert.Equal(t, http.StatusServiceUnavailable, downRes.StatusCode)
 	assert.Contains(t, downRes.ErrorMessage, "unexpected status code")
+}
+
+func TestChecker_BlocksSSRFTargets(t *testing.T) {
+	checker := healthcheck.NewChecker()
+
+	cases := []string{
+		"http://127.0.0.1:8080/health",
+		"http://localhost:8080/health",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://10.0.0.1/internal",
+		"file:///etc/passwd",
+	}
+
+	for _, target := range cases {
+		res := checker.Check(context.Background(), target, http.MethodGet, time.Second, http.StatusOK)
+		assert.Equal(t, monitor.StatusDown, res.Status, "expected %s to be blocked", target)
+		assert.Contains(t, res.ErrorMessage, "blocked", "expected blocked error for %s", target)
+	}
 }

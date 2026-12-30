@@ -40,6 +40,18 @@ func RequestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
+// MaxBodyBytes limits incoming request body size to prevent memory exhaustion.
+func MaxBodyBytes(limit int64) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Body != nil {
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // Recoverer catches panics, logs them internally, and returns a safe 500 JSON response without stack traces.
 func Recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -50,12 +62,7 @@ func Recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 						slog.String("request_id", chimiddleware.GetReqID(r.Context())),
 						slog.Any("panic", rec),
 					)
-					w.Header().Set("Content-Type", "application/json")
-					w.WriteHeader(http.StatusInternalServerError)
-					_ = json.NewEncoder(w).Encode(map[string]any{
-						"success": false,
-						"message": "internal server error",
-					})
+					writeJSONError(w, http.StatusInternalServerError, "internal server error")
 				}
 			}()
 			next.ServeHTTP(w, r)
@@ -63,5 +70,11 @@ func Recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// Note: Future Phase 1+ middleware (JWT authentication and workspace-level RBAC)
-// will live in this package so protected route groups can compose them cleanly.
+func writeJSONError(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"success": false,
+		"message": msg,
+	})
+}
